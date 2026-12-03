@@ -2,7 +2,7 @@ import tkinter as tk
 from typing import TYPE_CHECKING
 
 from interface.menus import EquipeMenu, InicioMenu, JogadorMenu
-from interface import BottomNavMenu  # ou de onde estiver seu BottomNavMenu
+from interface.bottom_nav import BottomNavMenu
 
 if TYPE_CHECKING:
     from interface.app_controller import AppController
