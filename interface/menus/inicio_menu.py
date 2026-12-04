@@ -40,17 +40,27 @@ class InicioMenu(tk.Frame):
         top_box = tk.Frame(self, bg="#181c24", padx=14, pady=9)
         top_box.pack(fill="x", pady=(0, 10))
 
+        date_text = f"{self.app.current_date_str}  •  {self.app.current_weekday}"
         tk.Label(
             top_box,
-            text="05/01/2026  •  Segunda-feira",
+            text=date_text,
             font=("Segoe UI", 11, "bold"),
             fg="#f8fafc",
             bg="#181c24",
         ).pack(anchor="w")
 
+        if self.app.upcoming_matches:
+            preview_items = [
+                f"{m.data_str[:5]} {m.adversario}"
+                for m in self.app.upcoming_matches[:3]
+            ]
+            upcoming_text = "Próximos: " + "  |  ".join(preview_items)
+        else:
+            upcoming_text = "Próximos: Nenhum jogo agendado no momento"
+
         tk.Label(
             top_box,
-            text="Próximos: 10/01 Rival FC  |  17/01 Atlético Sul  |  24/01 Real Norte",
+            text=upcoming_text,
             font=("Segoe UI", 9),
             fg="#94a3b8",
             bg="#181c24",
@@ -63,17 +73,81 @@ class InicioMenu(tk.Frame):
         card = tk.Frame(self, bg="#1e293b", padx=14, pady=11)
         card.pack(fill="x", pady=(0, 10))
 
+        if self.app.match_today is not None:
+            match = self.app.match_today
+            user_club_name = (
+                self.app.current_club.nome
+                if self.app.current_club is not None
+                else (self.app.player.club if self.app.player else "Seu Clube")
+            )
+            user_club_ovr = (
+                self.app.current_club.ovr_medio
+                if self.app.current_club is not None
+                else 70
+            )
+            opp_ovr = getattr(match, "ovr_adversario", 72)
+
+            tk.Label(
+                card,
+                text=f"DIA DE JOGO  •  {match.competicao.upper()}",
+                font=("Segoe UI", 8, "bold"),
+                fg="#22c55e",
+                bg="#1e293b",
+            ).pack(anchor="w")
+
+            tk.Label(
+                card,
+                text=f"{user_club_name} (OVR {user_club_ovr})  vs  {match.adversario} (OVR {opp_ovr})",
+                font=("Segoe UI", 13, "bold"),
+                fg="#f8fafc",
+                bg="#1e293b",
+            ).pack(anchor="w", pady=(4, 2))
+
+            tk.Label(
+                card,
+                text=f"{self.app.current_weekday}, {self.app.current_date_str}  •  Clima: {self.clima_atual}",
+                font=("Segoe UI", 9),
+                fg="#cbd5e1",
+                bg="#1e293b",
+            ).pack(anchor="w", pady=(0, 10))
+
+            tk.Button(
+                card,
+                text="IR PARA O JOGO",
+                font=("Segoe UI", 9, "bold"),
+                bg="#22c55e",
+                fg="#052e16",
+                activebackground="#4ade80",
+                activeforeground="#052e16",
+                relief="flat",
+                padx=14,
+                pady=6,
+                cursor="hand2",
+                command=self._on_go_to_match,
+            ).pack(anchor="w")
+            return
+
+        next_match = self.app.upcoming_matches[0] if self.app.upcoming_matches else None
+
+        comp_label = next_match.competicao.upper() if next_match else "SEM AGENDA"
         tk.Label(
             card,
-            text="PRÓXIMO JOGO  •  COMPETIÇÃO: A DEFINIR",
+            text=f"PRÓXIMO JOGO  •  {comp_label}",
             font=("Segoe UI", 8, "bold"),
             fg="#38bdf8",
             bg="#1e293b",
         ).pack(anchor="w")
 
+        if next_match is not None:
+            title_text = f"vs {next_match.adversario}"
+            sub_text = f"{next_match.dia_semana}, {next_match.data_str}  •  Clima: {self.clima_atual}"
+        else:
+            title_text = "Nenhuma partida agendada"
+            sub_text = f"{self.app.current_weekday}, {self.app.current_date_str}  •  Clima: {self.clima_atual}"
+
         tk.Label(
             card,
-            text="vs Rival FC (Casa)",
+            text=title_text,
             font=("Segoe UI", 13, "bold"),
             fg="#f8fafc",
             bg="#1e293b",
@@ -81,7 +155,7 @@ class InicioMenu(tk.Frame):
 
         tk.Label(
             card,
-            text=f"Sábado, 10/01  •  Clima: {self.clima_atual}",
+            text=sub_text,
             font=("Segoe UI", 9),
             fg="#cbd5e1",
             bg="#1e293b",
@@ -181,10 +255,13 @@ class InicioMenu(tk.Frame):
             ).pack(anchor="w", pady=1)
 
     # -------------------------------------------------------------------------
-    # AÇÕES DE AVANÇO (LÓGICA FUTURA)
+    # AÇÕES DE AVANÇO
     # -------------------------------------------------------------------------
     def _on_advance_day(self) -> None:
-        pass
+        self.app.advance_day()
 
     def _on_advance_to_match(self) -> None:
-        pass
+        self.app.advance_to_next_match()
+
+    def _on_go_to_match(self) -> None:
+        self.app.go_to_match()

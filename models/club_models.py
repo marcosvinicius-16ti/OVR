@@ -4,16 +4,6 @@ from dataclasses import dataclass, field
 # =====================================================================
 # PARTE DE ATLETAS DO ELENCO DO CLUBE
 # =====================================================================
-from dataclasses import dataclass, field
-
-
-@dataclass
-class ClubProposal:
-    club_name: str
-    division: str
-    role: str
-    offered_ovr: int = 70
-
 
 @dataclass
 class ClubProposal:
@@ -36,6 +26,7 @@ def generate_initial_proposals() -> list[ClubProposal]:
         ),
     ]
 
+
 @dataclass
 class AtletaElenco:
     nome: str
@@ -44,9 +35,6 @@ class AtletaElenco:
     is_usuario: bool = False
 
 
-# =====================================================================
-# PARTE DO CLUBE E ELENCO
-# =====================================================================
 @dataclass
 class Clube:
     nome: str
@@ -54,13 +42,23 @@ class Clube:
     elenco: list[AtletaElenco] = field(default_factory=list)
 
     def concorrencia_na_posicao(self, posicao: str) -> list[AtletaElenco]:
-        filtrados = [atleta for atleta in self.elenco if atleta.posicao == posicao]
-        return sorted(filtrados, key=lambda a: -a.ovr)
+        pos_normalizada = (posicao or "").strip().upper()
+        filtrados = [
+            atleta
+            for atleta in self.elenco
+            if (atleta.posicao or "").strip().upper() == pos_normalizada
+        ]
+        return sorted(filtrados, key=lambda a: -(a.ovr or 0))
+
+    def recalcular_ovr_medio(self) -> int:
+        validos = [a.ovr for a in self.elenco if isinstance(a.ovr, int)]
+        if not validos:
+            return self.ovr_medio if isinstance(self.ovr_medio, int) else 70
+        self.ovr_medio = round(sum(validos) / len(validos))
+        return self.ovr_medio
 
 
-# =====================================================================
-# PARTE DE PARTIDAS AGENDADAS (CALENDÁRIO)
-# =====================================================================
+@dataclass
 @dataclass
 class PartidaAgendada:
     adversario: str
@@ -68,3 +66,4 @@ class PartidaAgendada:
     data_str: str
     dia_semana: str
     em_casa: bool = True
+    ovr_adversario: int = 72

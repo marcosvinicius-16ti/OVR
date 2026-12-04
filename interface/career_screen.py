@@ -43,3 +43,18 @@ class CareerScreen:
         menu_cls = menu_map.get(tab_name, InicioMenu)
         view = menu_cls(self.content_area, self.app)
         view.pack(fill="both", expand=True)
+
+    def _render_tab(self, tab_name: str) -> None:
+        self.app._ensure_career_state()
+        for widget in self.content_area.winfo_children():
+            widget.destroy()
+
+        menu_map: dict[str, type[tk.Frame]] = {
+            "INÍCIO": InicioMenu,
+            "JOGADOR": JogadorMenu,
+            "EQUIPE": EquipeMenu,
+        }
+
+        menu_cls = menu_map.get(tab_name, InicioMenu)
+        view = menu_cls(self.content_area, self.app)
+        view.pack(fill="both", expand=True)
