@@ -59,7 +59,6 @@ class Clube:
 
 
 @dataclass
-@dataclass
 class PartidaAgendada:
     adversario: str
     competicao: str

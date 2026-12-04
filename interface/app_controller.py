@@ -85,10 +85,6 @@ class AppController:
     # -------------------------------------------------------------------------
     # INICIALIZAÇÃO DO ESTADO DA CARREIRA APÓS ASSINAR COM UM CLUBE
     # -------------------------------------------------------------------------
-    def _ensure_career_state(self) -> None:
-        assert self.player is not None
-        if self.current_club is not None:
-            return
 
         user_ovr = getattr(self.player, "ovr", 68)
         base_squad = [
@@ -259,16 +255,15 @@ class AppController:
     
     def advance_day(self) -> None:
         self._ensure_career_state()
-        result = advance_one_day(self.current_date_str, self.upcoming_matches)
+        result = engine_advance_one_day(
+            self.current_date_str,
+            self.upcoming_matches,
+        )
 
         self.current_date_str = result.new_date_str
         self.current_weekday = result.new_weekday
         self.upcoming_matches = result.remaining_matches
-
-        if result.match_today is not None:
-        # Aqui entra o gancho da partida do dia (ex.: abrir tela/modal de jogo ou simular)
-            self.pending_match = result.match_today
-
+        self.match_today = result.match_today
         self.show_game_screen()
 
     def advance_to_next_match(self) -> None:

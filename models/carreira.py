@@ -45,9 +45,11 @@ class Clube:
 # PARTE DE PARTIDAS AGENDADAS
 # =====================================================================
 @dataclass
+@dataclass
 class PartidaAgendada:
     adversario: str
     competicao: str
     data_str: str
     dia_semana: str
     em_casa: bool = True
+    ovr_adversario: int = 70  # <-- Adicionar aqui
