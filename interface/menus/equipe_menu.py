@@ -126,9 +126,14 @@ class EquipeMenu(tk.Frame):
         club_card.pack(fill="x", pady=(0, 12))
 
         player = getattr(self.app, "player", None)
-        club_name = getattr(player, "club", None) or "Clube Atual (A definir)"
-        team_ovr = 72  # Valor exemplo; depois será calculado pela média do elenco
+        club = getattr(self.app, "current_club", None)
 
+        club_name = (
+            club.nome
+            if club is not None
+            else (getattr(player, "club", None) or "Clube Atual (A definir)")
+        )
+        team_ovr = club.ovr_medio if club is not None else 72
         tk.Label(
             club_card,
             text="CLUBE ATUAL",
@@ -209,32 +214,45 @@ class EquipeMenu(tk.Frame):
     # =========================================================================
     def _build_elenco(self) -> None:
         player = getattr(self.app, "player", None)
+        club = getattr(self.app, "current_club", None)
+
         user_name = getattr(player, "name", "Você")
         user_pos = getattr(player, "position", "CA")
         user_ovr = getattr(player, "ovr", 68)
 
         # ---------------------------------------------------------------------
-        # DADOS DE EXEMPLO DO ELENCO (DEPOIS VIRÁ DO MODELO DO CLUBE)
+        # DADOS DO ELENCO (PRIORIZA O MODELO CLUBE DO APPCONTROLLER)
         # ---------------------------------------------------------------------
-        squad = [
-            {"name": "Rafael Costa", "pos": "GL", "ovr": 74, "is_user": False},
-            {"name": "Bruno Teles", "pos": "GL", "ovr": 69, "is_user": False},
-            {"name": "Igor Mendes", "pos": "ZAG", "ovr": 75, "is_user": False},
-            {"name": "Caio Rocha", "pos": "ZAG", "ovr": 73, "is_user": False},
-            {"name": "Thiago Lins", "pos": "ZAG", "ovr": 70, "is_user": False},
-            {"name": "Lucas Prado", "pos": "LD", "ovr": 72, "is_user": False},
-            {"name": "Diego Nunes", "pos": "LE", "ovr": 71, "is_user": False},
-            {"name": "Mateus Pires", "pos": "VOL", "ovr": 74, "is_user": False},
-            {"name": "André Souza", "pos": "VOL", "ovr": 70, "is_user": False},
-            {"name": "Henrique Dias", "pos": "MC", "ovr": 75, "is_user": False},
-            {"name": "Gabriel Lima", "pos": "MC", "ovr": 72, "is_user": False},
-            {"name": "Vitor Alves", "pos": "MAT", "ovr": 76, "is_user": False},
-            {"name": "João Pedro", "pos": "PD", "ovr": 73, "is_user": False},
-            {"name": "Arthur Melo", "pos": "PE", "ovr": 74, "is_user": False},
-            {"name": "Pedro Henrique", "pos": "CA", "ovr": 75, "is_user": False},
-            {"name": "Davi Luiz", "pos": "CA", "ovr": 71, "is_user": False},
-            {"name": user_name, "pos": user_pos, "ovr": user_ovr, "is_user": True},
-        ]
+        if club is not None and club.elenco:
+            squad = [
+                {
+                    "name": atleta.nome,
+                    "pos": atleta.posicao,
+                    "ovr": atleta.ovr,
+                    "is_user": atleta.is_usuario,
+                }
+                for atleta in club.elenco
+            ]
+        else:
+            squad = [
+                {"name": "Rafael Costa", "pos": "GL", "ovr": 74, "is_user": False},
+                {"name": "Bruno Teles", "pos": "GL", "ovr": 69, "is_user": False},
+                {"name": "Igor Mendes", "pos": "ZAG", "ovr": 75, "is_user": False},
+                {"name": "Caio Rocha", "pos": "ZAG", "ovr": 73, "is_user": False},
+                {"name": "Thiago Lins", "pos": "ZAG", "ovr": 70, "is_user": False},
+                {"name": "Lucas Prado", "pos": "LD", "ovr": 72, "is_user": False},
+                {"name": "Diego Nunes", "pos": "LE", "ovr": 71, "is_user": False},
+                {"name": "Mateus Pires", "pos": "VOL", "ovr": 74, "is_user": False},
+                {"name": "André Souza", "pos": "VOL", "ovr": 70, "is_user": False},
+                {"name": "Henrique Dias", "pos": "MC", "ovr": 75, "is_user": False},
+                {"name": "Gabriel Lima", "pos": "MC", "ovr": 72, "is_user": False},
+                {"name": "Vitor Alves", "pos": "MAT", "ovr": 76, "is_user": False},
+                {"name": "João Pedro", "pos": "PD", "ovr": 73, "is_user": False},
+                {"name": "Arthur Melo", "pos": "PE", "ovr": 74, "is_user": False},
+                {"name": "Pedro Henrique", "pos": "CA", "ovr": 75, "is_user": False},
+                {"name": "Davi Luiz", "pos": "CA", "ovr": 71, "is_user": False},
+                {"name": user_name, "pos": user_pos, "ovr": user_ovr, "is_user": True},
+            ]
 
         # ---------------------------------------------------------------------
         # ORDENAÇÃO DO ELENCO (POR POSIÇÃO OU POR OVR)
@@ -356,10 +374,21 @@ class EquipeMenu(tk.Frame):
             bg="#181c24",
         ).pack(anchor="w", pady=(0, 8))
 
-        competitors = sorted(
-            [p for p in squad if p["pos"] == user_pos],
-            key=lambda p: -p["ovr"],
-        )
+        if club is not None:
+            competitors = [
+                {
+                    "name": atleta.nome,
+                    "pos": atleta.posicao,
+                    "ovr": atleta.ovr,
+                    "is_user": atleta.is_usuario,
+                }
+                for atleta in club.concorrencia_na_posicao(user_pos)
+            ]
+        else:
+            competitors = sorted(
+                [p for p in squad if p["pos"] == user_pos],
+                key=lambda p: -p["ovr"],
+            )
 
         for rank, comp in enumerate(competitors, start=1):
             row_bg = "#1e293b" if comp["is_user"] else "#141820"
