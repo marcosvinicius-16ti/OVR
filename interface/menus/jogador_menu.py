@@ -101,6 +101,16 @@ class JogadorMenu(tk.Frame):
 
         if submenu_name == "Atributos":
             self._render_atributos(player)
+        elif submenu_name == "Treinos":
+            from interface.menus.player_training_view import PlayerTrainingView
+
+            training_view = PlayerTrainingView(
+                self,
+                app=self.app,
+                player=player,
+                on_back=self._show_submenu_list,
+            )
+            training_view.pack(fill="both", expand=True)
         else:
             tk.Label(
                 self,
