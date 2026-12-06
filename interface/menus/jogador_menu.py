@@ -111,6 +111,16 @@ class JogadorMenu(tk.Frame):
                 on_back=self._show_submenu_list,
             )
             training_view.pack(fill="both", expand=True)
+        elif submenu_name == "Transferências":
+            from interface.menus.player_transfers_view import PlayerTransfersView
+
+            transfers_view = PlayerTransfersView(
+                self,
+                app=self.app,
+                player=player,
+                on_back=self._show_submenu_list,
+            )
+            transfers_view.pack(fill="both", expand=True)
         else:
             tk.Label(
                 self,
