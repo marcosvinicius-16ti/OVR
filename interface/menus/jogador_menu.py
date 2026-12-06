@@ -131,6 +131,16 @@ class JogadorMenu(tk.Frame):
                 on_back=self._show_submenu_list,
             )
             stats_view.pack(fill="both", expand=True)
+        elif submenu_name == "Prêmios Individuais":
+            from interface.menus.player_awards_view import PlayerAwardsView
+
+            awards_view = PlayerAwardsView(
+                self,
+                app=self.app,
+                player=player,
+                on_back=self._show_submenu_list,
+            )
+            awards_view.pack(fill="both", expand=True)
         else:
             tk.Label(
                 self,
