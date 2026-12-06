@@ -121,6 +121,16 @@ class JogadorMenu(tk.Frame):
                 on_back=self._show_submenu_list,
             )
             transfers_view.pack(fill="both", expand=True)
+        elif submenu_name == "Estatísticas":
+            from interface.menus.player_stats_view import PlayerStatsView
+
+            stats_view = PlayerStatsView(
+                self,
+                app=self.app,
+                player=player,
+                on_back=self._show_submenu_list,
+            )
+            stats_view.pack(fill="both", expand=True)
         else:
             tk.Label(
                 self,
