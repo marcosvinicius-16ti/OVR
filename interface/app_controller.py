@@ -39,6 +39,7 @@ class AppController:
         self.match_today: PartidaAgendada | None = None
         self.last_match_result = None
         self.matches_initialized: bool = False
+        self._matches_club_name: str = ""
 
         # =====================================================================
         # PARTE DO ESTADO DA CARREIRA (CLUBE, DATA E PRÓXIMOS JOGOS)
@@ -205,7 +206,7 @@ class AppController:
                 self.upcoming_matches = self._build_default_matches(club_name)
             self._matches_club_name = club_name
             self.matches_initialized = True
-            
+
     def _play_match_today(self) -> None:
         if self.match_today is None or self.player is None:
             return
@@ -244,8 +245,7 @@ class AppController:
         self.show_game_screen()
 
     def go_to_match(self) -> None:
-        """Executa a partida do dia e registra o resultado."""
+        """Abre o submenu de dia de jogo quando há partida hoje."""
         if self.match_today is None:
             return
-        self._play_match_today()
-        self.show_game_screen()
+        self.career.show_match_day()

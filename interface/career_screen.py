@@ -2,7 +2,7 @@ import tkinter as tk
 from typing import TYPE_CHECKING
 
 from interface.bottom_nav import BottomNavMenu
-from interface.menus import EquipeMenu, InicioMenu, JogadorMenu
+from interface.menus import EquipeMenu, InicioMenu, JogadorMenu, MatchDayMenu
 
 if TYPE_CHECKING:
     from interface.app_controller import AppController
@@ -43,4 +43,12 @@ class CareerScreen:
 
         menu_cls = menu_map.get(tab_name, InicioMenu)
         view = menu_cls(self.content_area, self.app)
+        view.pack(fill="both", expand=True)
+
+    def show_match_day(self) -> None:
+        self.app._ensure_career_state()
+        for widget in self.content_area.winfo_children():
+            widget.destroy()
+
+        view = MatchDayMenu(self.content_area, self.app)
         view.pack(fill="both", expand=True)
