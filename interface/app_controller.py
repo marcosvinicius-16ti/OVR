@@ -1,12 +1,9 @@
 import tkinter as tk
 
+from engine.match_engine import record_match_result, simulate_match
 from interface.career_screen import CareerScreen
 from interface.creation_screens import CreationScreens
 from interface.proposals_screen import ProposalsScreens
-from models.calendar_engine import (
-    advance_one_day as engine_advance_one_day,
-    advance_to_next_match as engine_advance_to_next_match,
-)
 from models import (
     AtletaElenco,
     Clube,
@@ -16,7 +13,10 @@ from models import (
     generate_base_attributes,
     generate_initial_proposals,
 )
-from models.calendar_engine import advance_one_day
+from models.calendar_engine import (
+    advance_one_day as engine_advance_one_day,
+    advance_to_next_match as engine_advance_to_next_match,
+)
 
 
 class AppController:
@@ -37,6 +37,8 @@ class AppController:
         self.player: Player | None = None
         self.current_proposals: list[ClubProposal] = []
         self.match_today: PartidaAgendada | None = None
+        self.last_match_result = None
+        self.matches_initialized: bool = False
 
         # =====================================================================
         # PARTE DO ESTADO DA CARREIRA (CLUBE, DATA E PRÓXIMOS JOGOS)
@@ -81,60 +83,6 @@ class AppController:
         else:
             self._ensure_career_state()
             self.career.show()
-
-    # -------------------------------------------------------------------------
-    # INICIALIZAÇÃO DO ESTADO DA CARREIRA APÓS ASSINAR COM UM CLUBE
-    # -------------------------------------------------------------------------
-
-        user_ovr = getattr(self.player, "ovr", 68)
-        base_squad = [
-            AtletaElenco("Rafael Costa", "GL", 74),
-            AtletaElenco("Bruno Teles", "GL", 69),
-            AtletaElenco("Igor Mendes", "ZAG", 75),
-            AtletaElenco("Caio Rocha", "ZAG", 73),
-            AtletaElenco("Thiago Lins", "ZAG", 70),
-            AtletaElenco("Lucas Prado", "LD", 72),
-            AtletaElenco("Diego Nunes", "LE", 71),
-            AtletaElenco("Mateus Pires", "VOL", 74),
-            AtletaElenco("André Souza", "VOL", 70),
-            AtletaElenco("Henrique Dias", "MC", 75),
-            AtletaElenco("Gabriel Lima", "MC", 72),
-            AtletaElenco("Vitor Alves", "MAT", 76),
-            AtletaElenco("João Pedro", "PD", 73),
-            AtletaElenco("Arthur Melo", "PE", 74),
-            AtletaElenco("Pedro Henrique", "CA", 75),
-            AtletaElenco("Davi Luiz", "CA", 71),
-            AtletaElenco(
-                self.player.name, self.player.position, user_ovr, is_usuario=True
-            ),
-        ]
-
-        avg_ovr = round(sum(a.ovr for a in base_squad) / len(base_squad))
-        self.current_club = Clube(
-            nome=self.player.club,
-            ovr_medio=avg_ovr,
-            elenco=base_squad,
-        )
-
-        self.upcoming_matches = [
-            PartidaAgendada(
-                "Atlético Sul",
-                "Campeonato Nacional",
-                "04/02/2026",
-                "Quarta-feira",
-                em_casa=True,
-            ),
-            PartidaAgendada(
-                "Real Norte",
-                "Campeonato Nacional",
-                "08/02/2026",
-                "Domingo",
-                em_casa=False,
-            ),
-            PartidaAgendada(
-                "Rival FC", "Copa Nacional", "11/02/2026", "Quarta-feira", em_casa=True
-            ),
-        ]
 
     def _get_player_ovr(self) -> int:
         assert self.player is not None
@@ -222,7 +170,6 @@ class AppController:
             )
         else:
             assert self.current_club is not None
-            # Garante que o atleta do usuário exista e reflita o OVR atual
             usuario_presente = False
             for atleta in self.current_club.elenco:
                 if getattr(atleta, "is_usuario", False):
@@ -247,12 +194,26 @@ class AppController:
         if not self.current_weekday:
             self.current_weekday = "Domingo"
 
+        if not isinstance(self.upcoming_matches, list):
+            self.upcoming_matches = []
+
         if (
-            not isinstance(self.upcoming_matches, list)
-            or len(self.upcoming_matches) == 0
+            not getattr(self, "matches_initialized", False)
+            or getattr(self, "_matches_club_name", "") != club_name
         ):
-            self.upcoming_matches = self._build_default_matches(club_name)
-    
+            if len(self.upcoming_matches) == 0:
+                self.upcoming_matches = self._build_default_matches(club_name)
+            self._matches_club_name = club_name
+            self.matches_initialized = True
+            
+    def _play_match_today(self) -> None:
+        if self.match_today is None or self.player is None:
+            return
+        result = simulate_match(self.match_today, self.player, app=self)
+        record_match_result(self, self.player, result)
+        self.last_match_result = result
+        self.match_today = None
+
     def advance_day(self) -> None:
         self._ensure_career_state()
         result = engine_advance_one_day(
@@ -275,7 +236,7 @@ class AppController:
         result = engine_advance_to_next_match(
             self.current_date_str,
             self.upcoming_matches,
-    )
+        )
         self.current_date_str = result.new_date_str
         self.current_weekday = result.new_weekday
         self.upcoming_matches = result.remaining_matches
@@ -283,10 +244,8 @@ class AppController:
         self.show_game_screen()
 
     def go_to_match(self) -> None:
-        """Gancho para abrir o submenu / tela da partida do dia."""
+        """Executa a partida do dia e registra o resultado."""
         if self.match_today is None:
             return
-        # Futuro: abrir tela/submenu detalhado da partida usando self.match_today
-        self.match_today = None
+        self._play_match_today()
         self.show_game_screen()
-    
